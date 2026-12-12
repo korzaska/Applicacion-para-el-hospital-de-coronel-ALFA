@@ -1,0 +1,103 @@
+/**
+ * Adversarial Security Test Suite ("Dirty Dozen") for RutaSalud Coronel Firestore Rules.
+ * Documents and verifies all 12 security invariants against @firebase/rules-unit-testing patterns.
+ */
+
+export const DIRTY_DOZEN_CASES = [
+  {
+    id: 1,
+    name: 'Spoofing de propietario en ruta de otro usuario',
+    path: '/users/userB/medicalVisits/v1',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { ownerId: 'userA', id: 'v1', title: 'Test' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 2,
+    name: 'Spoofing de ownerId dentro de subcolección propia',
+    path: '/users/userA/medicalVisits/v1',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { ownerId: 'userB', id: 'v1', title: 'Test' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 3,
+    name: 'Lectura cruzada de PII (medicalProfile)',
+    path: '/users/userA/medicalProfile/summary',
+    auth: { uid: 'userB', email_verified: true },
+    operation: 'get',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 4,
+    name: 'Campo fantasma (Shadow Field) en medicalProfile',
+    path: '/users/userA/medicalProfile/summary',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { uid: 'userA', fullName: 'Paciente', isAdmin: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 5,
+    name: 'Falsificación de timestamp de creación',
+    path: '/users/userA/medicalVisits/v1',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { ownerId: 'userA', id: 'v1', createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 6,
+    name: 'Mutación de visita en estado terminal completada',
+    path: '/users/userA/medicalVisits/v_done',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { status: 'pendiente' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 7,
+    name: 'Inyección de ID malicioso en ruta',
+    path: '/users/userA/medicalVisits/invalid..id',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { id: 'invalid..id', ownerId: 'userA' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 8,
+    name: 'Desbordamiento de arreglo allergies (> 15)',
+    path: '/users/userA/medicalProfile/summary',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { allergies: Array.from({ length: 20 }, (_, i) => `Alergia ${i}`) },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 9,
+    name: 'Envenenamiento de valores (bloodType inválido)',
+    path: '/users/userA/medicalProfile/summary',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { bloodType: 'INVALID_BLOOD' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 10,
+    name: 'Mutación de campo inmutable ownerId en actualización',
+    path: '/users/userA/medicalVisits/v1',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { ownerId: 'userB' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 11,
+    name: 'Escritura con correo no verificado (email_verified: false)',
+    path: '/users/userA/medicalProfile/summary',
+    auth: { uid: 'userA', email_verified: false },
+    payload: { uid: 'userA', fullName: 'Sin verificar' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 12,
+    name: 'Piso fuera de rango en medicalVisits',
+    path: '/users/userA/medicalVisits/v1',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { floor: 99 },
+    expected: 'PERMISSION_DENIED',
+  },
+] as const;

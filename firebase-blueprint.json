@@ -1,0 +1,301 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Cuenta de usuario autenticado para sincronizar su historial médico y rutas en el Hospital de Coronel.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador único de Firebase Auth del usuario."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nombre visible del paciente."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación del servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de última actualización del servidor."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "MedicalProfile": {
+      "title": "MedicalProfile",
+      "description": "Ficha clínica resumida del paciente con alergias, medicamentos, grupo sanguíneo y preferencias de accesibilidad en el hospital.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del propietario del perfil médico."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nombre completo del paciente."
+        },
+        "rut": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "pattern": "^$|^[0-9kK.\\-]+$",
+          "description": "RUT chileno del paciente."
+        },
+        "bloodType": {
+          "type": "string",
+          "enum": ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-", "Desconocido"],
+          "description": "Grupo sanguíneo y factor Rh."
+        },
+        "allergies": {
+          "type": "array",
+          "description": "Lista acotada (máx 15) de alergias conocidas."
+        },
+        "chronicConditions": {
+          "type": "array",
+          "description": "Lista acotada (máx 15) de patologías crónicas."
+        },
+        "medications": {
+          "type": "array",
+          "description": "Lista acotada (máx 20) de medicamentos de uso habitual."
+        },
+        "emergencyContactName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Nombre del contacto de emergencia."
+        },
+        "emergencyContactPhone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "pattern": "^$|^[0-9+\\-\\s()]+$",
+          "description": "Teléfono del contacto de emergencia."
+        },
+        "mobilityPreference": {
+          "type": "string",
+          "enum": ["standard", "wheelchair"],
+          "description": "Preferencia de ruta interior (estándar o accesible sin escaleras)."
+        },
+        "insurance": {
+          "type": "string",
+          "enum": ["FONASA A", "FONASA B", "FONASA C", "FONASA D", "ISAPRE", "PRAIS", "Particular"],
+          "description": "Previsión de salud."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de actualización."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "rut",
+        "bloodType",
+        "allergies",
+        "chronicConditions",
+        "medications",
+        "emergencyContactName",
+        "emergencyContactPhone",
+        "mobilityPreference",
+        "insurance",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MedicalVisit": {
+      "title": "MedicalVisit",
+      "description": "Atención médica, control o episodio de urgencia vinculado a un destino específico dentro del Hospital de Coronel.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador del registro clínico."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del paciente propietario."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Motivo o título de la atención médica."
+        },
+        "departmentNodeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID del nodo de sala en el mapa interior del Hospital de Coronel."
+        },
+        "departmentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Nombre de la unidad o sala de destino."
+        },
+        "floor": {
+          "type": "integer",
+          "description": "Piso del hospital (1, 2 o 3)."
+        },
+        "doctorName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Profesional tratante."
+        },
+        "scheduledDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Fecha y hora programada o de atención."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Indicaciones clínicas o preparación."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["rutina", "preferente", "urgencia"],
+          "description": "Prioridad clínica."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pendiente", "en_curso", "completada", "cancelada"],
+          "description": "Estado actual de la atención."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de actualización."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "departmentNodeId",
+        "departmentName",
+        "floor",
+        "doctorName",
+        "scheduledDate",
+        "notes",
+        "priority",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedRoute": {
+      "title": "SavedRoute",
+      "description": "Ruta frecuente guardada dentro del Hospital de Coronel para acceso rápido.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador de la ruta guardada."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del propietario."
+        },
+        "originNodeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Nodo de origen en el mapa."
+        },
+        "destinationNodeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Nodo de destino en el mapa."
+        },
+        "destinationName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Nombre legible del destino."
+        },
+        "accessible": {
+          "type": "boolean",
+          "description": "Si evita escaleras utilizando ascensores y rampas."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "originNodeId",
+        "destinationNodeId",
+        "destinationName",
+        "accessible",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Cuenta base del paciente (acceso exclusivo del propietario)."
+    },
+    "/users/{userId}/medicalProfile/{profileId}": {
+      "schema": { "$ref": "#/entities/MedicalProfile" },
+      "description": "Perfil clínico privado del paciente (documento summary)."
+    },
+    "/users/{userId}/medicalVisits/{visitId}": {
+      "schema": { "$ref": "#/entities/MedicalVisit" },
+      "description": "Historial de citas, controles y atenciones de urgencia del paciente."
+    },
+    "/users/{userId}/savedRoutes/{routeId}": {
+      "schema": { "$ref": "#/entities/SavedRoute" },
+      "description": "Rutas interiores guardadas por el paciente."
+    }
+  }
+}

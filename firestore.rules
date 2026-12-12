@@ -1,0 +1,222 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStringListBounded(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 100));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId
+        && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMedicalProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'rut', 'bloodType', 'allergies',
+          'chronicConditions', 'medications', 'emergencyContactName',
+          'emergencyContactPhone', 'mobilityPreference', 'insurance',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'rut', 'bloodType', 'allergies',
+          'chronicConditions', 'medications', 'emergencyContactName',
+          'emergencyContactPhone', 'mobilityPreference', 'insurance',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId
+        && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.rut is string && data.rut.size() <= 20 && data.rut.matches('^$|^[0-9kK.\\-]+$')
+        && data.bloodType in ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'Desconocido']
+        && isStringListBounded(data.allergies, 15)
+        && isStringListBounded(data.chronicConditions, 15)
+        && isStringListBounded(data.medications, 20)
+        && data.emergencyContactName is string && data.emergencyContactName.size() <= 100
+        && data.emergencyContactPhone is string && data.emergencyContactPhone.size() <= 30 && data.emergencyContactPhone.matches('^$|^[0-9+\\-\\s()]+$')
+        && data.mobilityPreference in ['standard', 'wheelchair']
+        && data.insurance in ['FONASA A', 'FONASA B', 'FONASA C', 'FONASA D', 'ISAPRE', 'PRAIS', 'Particular']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMedicalVisit(data, userId, visitId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'departmentNodeId', 'departmentName',
+          'floor', 'doctorName', 'scheduledDate', 'notes', 'priority',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'departmentNodeId', 'departmentName',
+          'floor', 'doctorName', 'scheduledDate', 'notes', 'priority',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == visitId && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.departmentNodeId is string && data.departmentNodeId.size() >= 1 && data.departmentNodeId.size() <= 64 && data.departmentNodeId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.departmentName is string && data.departmentName.size() >= 1 && data.departmentName.size() <= 100
+        && data.floor is int && data.floor >= 1 && data.floor <= 3
+        && data.doctorName is string && data.doctorName.size() <= 100
+        && data.scheduledDate is string && data.scheduledDate.size() >= 1 && data.scheduledDate.size() <= 32
+        && data.notes is string && data.notes.size() <= 500
+        && data.priority in ['rutina', 'preferente', 'urgencia']
+        && data.status in ['pendiente', 'en_curso', 'completada', 'cancelada']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedRoute(data, userId, routeId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'originNodeId', 'destinationNodeId',
+          'destinationName', 'accessible', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'originNodeId', 'destinationNodeId',
+          'destinationName', 'accessible', 'createdAt'
+        ])
+        && data.id is string && data.id == routeId && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.originNodeId is string && data.originNodeId.size() >= 1 && data.originNodeId.size() <= 64 && data.originNodeId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.destinationNodeId is string && data.destinationNodeId.size() >= 1 && data.destinationNodeId.size() <= 64 && data.destinationNodeId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.destinationName is string && data.destinationName.size() >= 1 && data.destinationName.size() <= 100
+        && data.accessible is bool
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && isOwner(userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && isOwner(userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if false;
+
+      match /medicalProfile/{profileId} {
+        allow get: if isOwner(userId) && isValidId(userId) && profileId == 'summary';
+        allow list: if false;
+        allow create: if isEmailVerified()
+          && isValidId(userId)
+          && profileId == 'summary'
+          && isValidMedicalProfile(incoming(), userId)
+          && isOwner(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isEmailVerified()
+          && isValidId(userId)
+          && profileId == 'summary'
+          && isValidMedicalProfile(incoming(), userId)
+          && isOwner(userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'rut', 'bloodType', 'allergies',
+            'chronicConditions', 'medications', 'emergencyContactName',
+            'emergencyContactPhone', 'mobilityPreference', 'insurance', 'updatedAt'
+          ]);
+        allow delete: if isEmailVerified() && isOwner(userId) && isValidId(userId) && profileId == 'summary';
+      }
+
+      match /medicalVisits/{visitId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(visitId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(visitId)
+          && isValidMedicalVisit(incoming(), userId, visitId)
+          && isOwner(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(visitId)
+          && isValidMedicalVisit(incoming(), userId, visitId)
+          && isOwner(userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && !(existing().status in ['completada', 'cancelada'])
+          && (
+            // Action: Update clinical visit details
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'departmentNodeId', 'departmentName', 'floor',
+              'doctorName', 'scheduledDate', 'notes', 'priority', 'updatedAt'
+            ])
+            ||
+            // Action: Transition visit status
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          );
+        allow delete: if isEmailVerified() && isOwner(userId) && isValidId(userId) && isValidId(visitId);
+      }
+
+      match /savedRoutes/{routeId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(routeId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(routeId)
+          && isValidSavedRoute(incoming(), userId, routeId)
+          && isOwner(userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isEmailVerified() && isOwner(userId) && isValidId(userId) && isValidId(routeId);
+      }
+    }
+  }
+}

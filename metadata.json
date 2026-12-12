@@ -1,0 +1,6 @@
+{
+  "name": "RutaSalud Coronel",
+  "description": "Navegación interior paso a paso por pasillos y salas de emergencia del Hospital San José de Coronel sincronizada con tu historial médico.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
