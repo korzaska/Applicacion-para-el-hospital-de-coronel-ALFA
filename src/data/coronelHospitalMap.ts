@@ -319,6 +319,36 @@ export const HOSPITAL_NODES: HospitalNode[] = [
     width: 142,
     height: 68,
   },
+  {
+    id: 'room_banos_p1_hall',
+    floor: 1,
+    x: 460,
+    y: 445,
+    kind: 'room',
+    name: 'Baños Pacientes — Hall Central',
+    shortCode: 'P1-WC',
+    category: 'banos',
+    corridorName: 'Pasillo Central Planta 1',
+    description: 'Servicios higiénicos para pacientes y acompañantes, mudador y baño universal accesible.',
+    schedule: '24 horas · Accesible',
+    width: 138,
+    height: 56,
+  },
+  {
+    id: 'room_banos_p1_urg',
+    floor: 1,
+    x: 865,
+    y: 452,
+    kind: 'room',
+    name: 'Baños Pacientes — Urgencias',
+    shortCode: 'P1-WCU',
+    category: 'banos',
+    corridorName: 'Pasillo Rojo Urgencias',
+    description: 'Baños públicos de sala de espera Urgencias con acceso universal para silla de ruedas.',
+    schedule: '24 horas · Accesible',
+    width: 132,
+    height: 54,
+  },
 
   // ================= PISO 2 =================
   {
@@ -489,6 +519,21 @@ export const HOSPITAL_NODES: HospitalNode[] = [
     width: 162,
     height: 70,
   },
+  {
+    id: 'room_banos_p2',
+    floor: 2,
+    x: 460,
+    y: 455,
+    kind: 'room',
+    name: 'Baños Pacientes — Piso 2 (CAE)',
+    shortCode: 'P2-WC',
+    category: 'banos',
+    corridorName: 'Pasillo Central Piso 2',
+    description: 'Baños para pacientes de consultorios y toma de muestras de laboratorio.',
+    schedule: '07:30 – 19:00 h · Accesible',
+    width: 142,
+    height: 58,
+  },
 
   // ================= PISO 3 =================
   {
@@ -602,6 +647,21 @@ export const HOSPITAL_NODES: HospitalNode[] = [
     width: 166,
     height: 68,
   },
+  {
+    id: 'room_banos_p3',
+    floor: 3,
+    x: 455,
+    y: 140,
+    kind: 'room',
+    name: 'Baños Pacientes y Visitas — Piso 3',
+    shortCode: 'P3-WC',
+    category: 'banos',
+    corridorName: 'Pasillo Central Piso 3',
+    description: 'Servicios higiénicos universales para visitas y pacientes ambulatorios del Piso 3.',
+    schedule: '24 horas · Accesible',
+    width: 144,
+    height: 58,
+  },
 ];
 
 export const HOSPITAL_EDGES: HospitalEdge[] = [
@@ -659,6 +719,11 @@ export const HOSPITAL_EDGES: HospitalEdge[] = [
   { id: 'e3_centro_este', from: 'n3_pasillo_centro', to: 'n3_pasillo_este', distanceMeters: 29, corridorLabel: 'Pasillo Hospitalización Médico-Quirúrgica', accessible: true },
   { id: 'e3_este_cir', from: 'n3_pasillo_este', to: 'room_cirugia_hosp', distanceMeters: 14, corridorLabel: 'Pasillo Hospitalización Médico-Quirúrgica', accessible: true },
   { id: 'e3_este_med', from: 'n3_pasillo_este', to: 'room_medicina_hosp', distanceMeters: 19, corridorLabel: 'Pasillo Hospitalización Médico-Quirúrgica', accessible: true },
+  // Baños pacientes
+  { id: 'e_banos_p1_hall', from: 'n1_pasillo_centro', to: 'room_banos_p1_hall', distanceMeters: 10, corridorLabel: 'Pasillo Central Planta 1', accessible: true },
+  { id: 'e_banos_p1_urg', from: 'n1_pasillo_urg_sur', to: 'room_banos_p1_urg', distanceMeters: 12, corridorLabel: 'Pasillo Rojo Urgencias', accessible: true },
+  { id: 'e_banos_p2', from: 'n2_pasillo_centro', to: 'room_banos_p2', distanceMeters: 11, corridorLabel: 'Pasillo Central Piso 2', accessible: true },
+  { id: 'e_banos_p3', from: 'n3_pasillo_centro', to: 'room_banos_p3', distanceMeters: 11, corridorLabel: 'Pasillo Central Piso 3', accessible: true },
 ];
 
 export const DESTINATIONS = HOSPITAL_NODES.filter(

@@ -11,6 +11,8 @@ import { LOTA_HOSPITAL } from './lotaHospitalMap';
 
 export const CORONEL_HOSPITAL: HospitalDataset = {
   id: 'coronel',
+  dsscCode: 118105,
+  dsscPortalUrl: 'https://urgencias.dssc.cl/consulta/recinto/118105',
   name: HOSPITAL_INFO.name,
   shortName: 'Hospital de Coronel',
   city: 'Coronel',
@@ -27,6 +29,7 @@ export const CORONEL_HOSPITAL: HospitalDataset = {
     { id: 'room_rayos', label: 'Imagenología / Rayos X', urgent: false },
     { id: 'room_laboratorio', label: 'Laboratorio (Piso 2)', urgent: false },
     { id: 'room_farmacia', label: 'Farmacia', urgent: false },
+    { id: 'room_banos_p1_hall', label: 'Baños Pacientes', urgent: false },
   ],
   floors: FLOOR_METADATA,
   zones: ARCHITECTURAL_ZONES,

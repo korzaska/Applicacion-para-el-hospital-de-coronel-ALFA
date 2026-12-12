@@ -14,6 +14,7 @@ const CATEGORY_LABELS: Record<'all' | RoomCategory, string> = {
   diagnostico: 'Diagnóstico e Imágenes',
   especialidades: 'Consultorios CAE',
   hospitalizacion: 'Hospitalización',
+  banos: 'Baños Pacientes',
   servicios: 'Admisión y Farmacia',
   acceso: 'Accesos',
 };
@@ -87,7 +88,7 @@ export function DirectoryView({ hospital, onNavigateToRoom }: DirectoryViewProps
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {(['all', 'urgencia', 'diagnostico', 'especialidades', 'hospitalizacion', 'servicios'] as const).map(
+            {(['all', 'urgencia', 'banos', 'diagnostico', 'especialidades', 'hospitalizacion', 'servicios'] as const).map(
               (cat) => (
                 <button
                   key={cat}

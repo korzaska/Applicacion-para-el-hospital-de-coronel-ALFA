@@ -10,7 +10,8 @@ export type RoomCategory =
   | 'diagnostico'
   | 'especialidades'
   | 'hospitalizacion'
-  | 'servicios';
+  | 'servicios'
+  | 'banos';
 
 export type NodeKind =
   | 'entrance'
@@ -67,6 +68,8 @@ export interface ArchitecturalZone {
 
 export interface HospitalDataset {
   id: HospitalId;
+  dsscCode: number;
+  dsscPortalUrl: string;
   name: string;
   shortName: string;
   city: string;
@@ -182,3 +185,76 @@ export interface SavedRoute {
   accessible: boolean;
   createdAt?: Timestamp;
 }
+
+export type TriageSeverityCode = 'C1' | 'C2' | 'C3' | 'C4' | 'C5';
+
+export interface UrgencySeverityCount {
+  codigo: TriageSeverityCode;
+  cantidad: number | null;
+  suprimido: boolean;
+  banda: string | null;
+  motivo: string | null;
+}
+
+export interface UrgencyUnitGroup {
+  clave: 'adulto' | 'pediatrica' | string;
+  unidades: number[];
+  personas_esperando: number | null;
+  personas_en_evaluacion: number | null;
+  personas_en_cola: number | null;
+  personas_en_atencion: number | null;
+  por_gravedad?: UrgencySeverityCount[];
+  por_gravedad_en_atencion?: UrgencySeverityCount[];
+}
+
+export interface UrgencyLiveStatus {
+  establecimiento: {
+    codigo: number;
+    nombre: string;
+    comuna: string;
+    tipo: string;
+  };
+  personas_esperando: number | null;
+  personas_en_evaluacion: number | null;
+  personas_en_cola: number | null;
+  personas_en_atencion: number | null;
+  personas_atendidas_turno?: number | null;
+  espera_referencial_min: number | null;
+  actualizado_en: string | null;
+  stale: boolean;
+  officialUrl?: string;
+  por_gravedad?: UrgencySeverityCount[];
+  por_gravedad_en_atencion?: UrgencySeverityCount[];
+  espera_referencial?: {
+    disponible: boolean;
+    inferior_min: number | null;
+    superior_min: number | null;
+    n_base: number | null;
+    oficial_min: number | null;
+    motivo_no_disponible: string | null;
+  };
+  reporte?: {
+    estado: string;
+    datos_al: string | null;
+    edad_min: number | null;
+  };
+  comparacion?: {
+    disponible: boolean;
+    banda: 'LO_HABITUAL' | 'MENOS_DE_LO_HABITUAL' | 'MAS_DE_LO_HABITUAL' | string | null;
+    valor_actual: number | null;
+    habitual_min: number | null;
+    habitual_tipico: number | null;
+    habitual_max: number | null;
+  };
+  por_unidad?: {
+    cubre_total: boolean;
+    grupos: UrgencyUnitGroup[];
+  } | null;
+}
+
+export interface UrgencySummaryResponse {
+  hospitals: Record<string, UrgencyLiveStatus | null>;
+  errors: Record<string, string>;
+  fetchedAt: string;
+}
+

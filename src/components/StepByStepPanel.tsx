@@ -124,6 +124,7 @@ export function StepByStepPanel({
     diagnostico: destinations.filter((d) => d.category === 'diagnostico'),
     especialidades: destinations.filter((d) => d.category === 'especialidades'),
     hospitalizacion: destinations.filter((d) => d.category === 'hospitalizacion'),
+    banos: destinations.filter((d) => d.category === 'banos'),
     servicios: destinations.filter((d) => d.category === 'servicios' || d.kind === 'entrance'),
   };
 
@@ -189,6 +190,13 @@ export function StepByStepPanel({
               </optgroup>
               <optgroup label="Hospitalización y Maternidad">
                 {groupedDestinations.hospitalizacion.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    Piso {n.floor} · {n.name}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Baños para Pacientes">
+                {groupedDestinations.banos.map((n) => (
                   <option key={n.id} value={n.id}>
                     Piso {n.floor} · {n.name}
                   </option>

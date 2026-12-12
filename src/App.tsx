@@ -2,11 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Building2,
+  Clock,
+  ExternalLink,
   FileHeart,
   LayoutGrid,
   Map as MapIcon,
   Navigation,
   Siren,
+  Users,
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -15,8 +18,10 @@ import { IndoorMapCanvas } from './components/IndoorMapCanvas';
 import { StepByStepPanel } from './components/StepByStepPanel';
 import { DirectoryView } from './components/DirectoryView';
 import { MedicalHistoryView } from './components/MedicalHistoryView';
+import { EmergencyWaitView } from './components/EmergencyWaitView';
 import { HOSPITALS, HOSPITAL_LIST, findHospitalByNodeId } from './data/hospitalsIndex';
 import { computeHospitalRoute, getNodeById } from './utils/pathfinding';
+import { fetchHospitalUrgencyStatus } from './services/urgencyWaitService';
 import {
   createSavedRoute,
   subscribeMedicalProfile,
@@ -30,9 +35,10 @@ import type {
   MedicalProfile,
   MedicalVisit,
   SavedRoute,
+  UrgencyLiveStatus,
 } from './types/hospital';
 
-type AppTab = 'mapa' | 'salas' | 'historial';
+type AppTab = 'mapa' | 'salas' | 'urgencias' | 'historial';
 
 function HospitalWayfinderShell() {
   const { user, authReady } = useAuth();
@@ -40,6 +46,8 @@ function HospitalWayfinderShell() {
   // Pre-entry hospital menu state (null = show pre-entry Hospital Selector menu)
   const [selectedHospitalId, setSelectedHospitalId] = useState<HospitalId | null>(null);
   const [preEntryHistoryOpen, setPreEntryHistoryOpen] = useState<boolean>(false);
+  const [preEntryUrgencyHospitalId, setPreEntryUrgencyHospitalId] =
+    useState<HospitalId | null>(null);
 
   const [activeTab, setActiveTab] = useState<AppTab>('mapa');
   const [activeFloor, setActiveFloor] = useState<FloorNumber>(1);
@@ -48,6 +56,10 @@ function HospitalWayfinderShell() {
   const [accessible, setAccessible] = useState<boolean>(true);
   const [activeStepIndex, setActiveStepIndex] = useState<number>(0);
   const [selectedNode, setSelectedNode] = useState<HospitalNode | null>(null);
+
+  // Live DSSC urgency status for the active hospital banner
+  const [liveUrgency, setLiveUrgency] = useState<UrgencyLiveStatus | null>(null);
+  const [loadingUrgencyBanner, setLoadingUrgencyBanner] = useState<boolean>(false);
 
   // Synced Firebase data
   const [profile, setProfile] = useState<MedicalProfile | null>(null);
@@ -111,6 +123,29 @@ function HospitalWayfinderShell() {
 
   const activeHospital = selectedHospitalId ? HOSPITALS[selectedHospitalId] : null;
 
+  useEffect(() => {
+    if (!activeHospital) {
+      setLiveUrgency(null);
+      return;
+    }
+    let cancelled = false;
+    setLoadingUrgencyBanner(true);
+    fetchHospitalUrgencyStatus(activeHospital.dsscCode)
+      .then((res) => {
+        if (!cancelled) setLiveUrgency(res);
+      })
+      .catch(() => {
+        if (!cancelled) setLiveUrgency(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingUrgencyBanner(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeHospital?.dsscCode]);
+
   const route = useMemo(() => {
     if (!activeHospital) return null;
     return computeHospitalRoute(activeHospital, originId, destinationId, accessible);
@@ -118,14 +153,20 @@ function HospitalWayfinderShell() {
 
   const enterHospital = (
     hospitalId: HospitalId,
-    options?: { origin?: string; destination?: string; accessibleMode?: boolean }
+    options?: {
+      origin?: string;
+      destination?: string;
+      accessibleMode?: boolean;
+      initialTab?: AppTab;
+    }
   ) => {
     const hosp = HOSPITALS[hospitalId];
     const nextOrigin = options?.origin ?? hosp.defaultOriginId;
     const nextDest = options?.destination ?? hosp.defaultEmergencyRoomId;
     setSelectedHospitalId(hospitalId);
     setPreEntryHistoryOpen(false);
-    setActiveTab('mapa');
+    setPreEntryUrgencyHospitalId(null);
+    setActiveTab(options?.initialTab ?? 'mapa');
     setOriginId(nextOrigin);
     setDestinationId(nextDest);
     setActiveStepIndex(0);
@@ -197,6 +238,56 @@ function HospitalWayfinderShell() {
     [visits]
   );
 
+  // Pre-entry Emergency Wait View (before selecting a hospital)
+  if (!activeHospital && preEntryUrgencyHospitalId) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-8">
+            <button
+              type="button"
+              onClick={() => setPreEntryUrgencyHospitalId(null)}
+              className="text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 font-display"
+            >
+              RutaSalud Biobío
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreEntryUrgencyHospitalId(null)}
+              className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-sky-600 rounded-xl hover:bg-sky-700 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Elegir Hospital</span>
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6">
+          <EmergencyWaitView
+            initialHospitalId={preEntryUrgencyHospitalId}
+            onSelectHospital={(hospId) => setPreEntryUrgencyHospitalId(hospId)}
+            onNavigateToTriage={(hospId) =>
+              enterHospital(hospId, {
+                destination: HOSPITALS[hospId].defaultEmergencyRoomId,
+              })
+            }
+          />
+        </main>
+
+        <footer className="mt-8 bg-slate-100 border-t border-slate-300">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-black">
+              Desarrollado por Ignacio Durán Alveal
+            </span>
+            <span className="text-xs font-medium text-black">
+              RutaSalud Biobío · Coronel · Concepción · Lota
+            </span>
+          </div>
+        </footer>
+      </div>
+    );
+  }
+
   // Pre-entry Medical History View (before selecting a hospital)
   if (!activeHospital && preEntryHistoryOpen) {
     return (
@@ -260,6 +351,7 @@ function HospitalWayfinderShell() {
           })
         }
         onOpenMedicalHistory={() => setPreEntryHistoryOpen(true)}
+        onOpenUrgencyWait={(hospId) => setPreEntryUrgencyHospitalId(hospId)}
         onNavigateToVisitRoom={handleNavigateToRoom}
       />
     );
@@ -279,8 +371,11 @@ function HospitalWayfinderShell() {
             RutaSalud Biobío
           </button>
 
-          {/* Zone 2: Clean single-line nav links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium" aria-label="Navegación principal">
+          {/* Zone 2: Clean single-line nav links (5 concise links) */}
+          <nav
+            className="hidden md:flex items-center gap-6 text-sm font-medium"
+            aria-label="Navegación principal"
+          >
             <button
               type="button"
               onClick={() => setActiveTab('mapa')}
@@ -302,6 +397,17 @@ function HospitalWayfinderShell() {
               }`}
             >
               Salas y Pasillos
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('urgencias')}
+              className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
+                activeTab === 'urgencias'
+                  ? 'border-sky-600 text-slate-900 font-semibold'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Espera Urgencias
             </button>
             <button
               type="button"
@@ -358,7 +464,7 @@ function HospitalWayfinderShell() {
               <button
                 key={h.id}
                 type="button"
-                onClick={() => enterHospital(h.id)}
+                onClick={() => enterHospital(h.id, { initialTab: activeTab })}
                 className={`min-h-[32px] px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                   h.id === activeHospital.id
                     ? 'bg-white text-slate-900 shadow-sm'
@@ -414,6 +520,68 @@ function HospitalWayfinderShell() {
                     : 'Sincronizar historial médico y citas'}
                 </button>
               )}
+            </div>
+
+            {/* Live DSSC Emergency Wait Status Strip */}
+            <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                <span className="font-semibold text-slate-900">
+                  Espera en Urgencias (DSSC en vivo)
+                </span>
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                {loadingUrgencyBanner ? (
+                  <span className="text-slate-500 font-mono-tabular">
+                    Consultando sala de espera...
+                  </span>
+                ) : liveUrgency ? (
+                  <>
+                    <span className="inline-flex items-center gap-1 font-semibold text-red-700 font-mono-tabular">
+                      <Users className="w-3.5 h-3.5" />
+                      {liveUrgency.personas_esperando ?? '—'} esperando
+                    </span>
+                    <span aria-hidden="true" className="text-slate-300">
+                      ·
+                    </span>
+                    <span className="text-slate-700 font-mono-tabular">
+                      {liveUrgency.personas_en_evaluacion ?? '—'} en evaluación
+                    </span>
+                    <span aria-hidden="true" className="text-slate-300">
+                      ·
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-slate-700 font-mono-tabular">
+                      <Clock className="w-3.5 h-3.5 text-slate-500" />
+                      {typeof liveUrgency.espera_referencial_min === 'number'
+                        ? `Espera ref. ~${liveUrgency.espera_referencial_min} min`
+                        : 'Según prioridad Triage'}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-slate-600">
+                    Consulta la cola de atención en el portal DSSC
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('urgencias')}
+                  className="min-h-[34px] px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                >
+                  Ver detalle de espera
+                </button>
+                <a
+                  href={activeHospital.dsscPortalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[34px] px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                >
+                  <span>urgencias.dssc.cl</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
             </div>
 
             {/* Quick-Tap Destination Shortcuts */}
@@ -488,6 +656,19 @@ function HospitalWayfinderShell() {
           <DirectoryView hospital={activeHospital} onNavigateToRoom={handleNavigateToRoom} />
         )}
 
+        {activeTab === 'urgencias' && (
+          <EmergencyWaitView
+            initialHospitalId={activeHospital.id}
+            onSelectHospital={(hospId) => enterHospital(hospId, { initialTab: 'urgencias' })}
+            onNavigateToTriage={(hospId) =>
+              enterHospital(hospId, {
+                destination: HOSPITALS[hospId].defaultEmergencyRoomId,
+                initialTab: 'mapa',
+              })
+            }
+          />
+        )}
+
         {activeTab === 'historial' && (
           <MedicalHistoryView
             activeHospitalId={selectedHospitalId}
@@ -518,7 +699,7 @@ function HospitalWayfinderShell() {
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200"
         aria-label="Menú inferior"
       >
-        <div className="grid grid-cols-4 h-14">
+        <div className="grid grid-cols-5 h-14">
           <button
             type="button"
             onClick={() => setSelectedHospitalId(null)}
@@ -546,6 +727,16 @@ function HospitalWayfinderShell() {
           >
             <LayoutGrid className="w-5 h-5" />
             <span>Salas</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('urgencias')}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+              activeTab === 'urgencias' ? 'text-sky-600 font-semibold' : 'text-slate-600'
+            }`}
+          >
+            <Users className="w-5 h-5" />
+            <span>Espera</span>
           </button>
           <button
             type="button"

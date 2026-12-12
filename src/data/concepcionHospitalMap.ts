@@ -2,6 +2,8 @@ import type { HospitalDataset } from '../types/hospital';
 
 export const CONCEPCION_HOSPITAL: HospitalDataset = {
   id: 'concepcion',
+  dsscCode: 118100,
+  dsscPortalUrl: 'https://urgencias.dssc.cl/consulta/recinto/118100',
   name: 'Hospital Clínico Regional Dr. Guillermo Grant Benavente',
   shortName: 'Hospital Regional de Concepción',
   city: 'Concepción',
@@ -18,6 +20,7 @@ export const CONCEPCION_HOSPITAL: HospitalDataset = {
     { id: 'ccp_room_rayos', label: 'Imagenología / TAC', urgent: false },
     { id: 'ccp_room_laboratorio', label: 'Laboratorio y Sangre', urgent: false },
     { id: 'ccp_room_oncologia', label: 'Oncología (Piso 2)', urgent: false },
+    { id: 'ccp_room_banos_p1_hall', label: 'Baños Pacientes', urgent: false },
   ],
   floors: [
     {
@@ -226,6 +229,36 @@ export const CONCEPCION_HOSPITAL: HospitalDataset = {
       width: 144,
       height: 68,
     },
+    {
+      id: 'ccp_room_banos_p1_hall',
+      floor: 1,
+      x: 460,
+      y: 445,
+      kind: 'room',
+      name: 'Baños Pacientes — Hall San Martín',
+      shortCode: 'C1-WC',
+      category: 'banos',
+      corridorName: 'Pasillo Central San Martín',
+      description: 'Baños públicos para pacientes y visitas, mudador y acceso universal en silla de ruedas.',
+      schedule: '24 horas · Accesible',
+      width: 142,
+      height: 56,
+    },
+    {
+      id: 'ccp_room_banos_p1_urg',
+      floor: 1,
+      x: 865,
+      y: 452,
+      kind: 'room',
+      name: 'Baños Pacientes — Urgencias',
+      shortCode: 'C1-WCU',
+      category: 'banos',
+      corridorName: 'Pasillo Rojo Trauma y Urgencias',
+      description: 'Servicios higiénicos de sala de espera Urgencias con acceso universal.',
+      schedule: '24 horas · Accesible',
+      width: 134,
+      height: 54,
+    },
 
     // PISO 2
     { id: 'ccp_n2_ascensor', floor: 2, x: 360, y: 340, kind: 'elevator', name: 'Ascensor Central — Piso 2', shortCode: 'C-ASC2', corridorName: 'Batería Ascensores Piso 2', width: 70, height: 46 },
@@ -326,6 +359,21 @@ export const CONCEPCION_HOSPITAL: HospitalDataset = {
       width: 162,
       height: 70,
     },
+    {
+      id: 'ccp_room_banos_p2',
+      floor: 2,
+      x: 460,
+      y: 455,
+      kind: 'room',
+      name: 'Baños Pacientes — Piso 2 (CAE)',
+      shortCode: 'C2-WC',
+      category: 'banos',
+      corridorName: 'Pasillo Central Piso 2',
+      description: 'Servicios higiénicos para pacientes de consultorios CAE y laboratorio.',
+      schedule: '07:30 – 19:30 h · Accesible',
+      width: 144,
+      height: 58,
+    },
 
     // PISO 3
     { id: 'ccp_n3_ascensor', floor: 3, x: 360, y: 340, kind: 'elevator', name: 'Ascensor Central — Piso 3', shortCode: 'C-ASC3', corridorName: 'Batería Ascensores Piso 3', width: 70, height: 46 },
@@ -393,6 +441,21 @@ export const CONCEPCION_HOSPITAL: HospitalDataset = {
       width: 172,
       height: 68,
     },
+    {
+      id: 'ccp_room_banos_p3',
+      floor: 3,
+      x: 455,
+      y: 140,
+      kind: 'room',
+      name: 'Baños Pacientes y Visitas — Piso 3',
+      shortCode: 'C3-WC',
+      category: 'banos',
+      corridorName: 'Pasillo Central Piso 3',
+      description: 'Servicios higiénicos universales para visitas y pacientes del Piso 3.',
+      schedule: '24 horas · Accesible',
+      width: 146,
+      height: 58,
+    },
   ],
   edges: [
     // Piso 1
@@ -449,5 +512,10 @@ export const CONCEPCION_HOSPITAL: HospitalDataset = {
     { id: 'ce3_centro_este', from: 'ccp_n3_pasillo_centro', to: 'ccp_n3_pasillo_este', distanceMeters: 31, corridorLabel: 'Pasillo Hospitalización Médico-Quirúrgica', accessible: true },
     { id: 'ce3_este_cir', from: 'ccp_n3_pasillo_este', to: 'ccp_room_cirugia', distanceMeters: 15, corridorLabel: 'Pasillo Hospitalización Médico-Quirúrgica', accessible: true },
     { id: 'ce3_este_med', from: 'ccp_n3_pasillo_este', to: 'ccp_room_medicina', distanceMeters: 20, corridorLabel: 'Pasillo Hospitalización Médico-Quirúrgica', accessible: true },
+    // Baños pacientes
+    { id: 'ce_banos_p1_hall', from: 'ccp_n1_pasillo_centro', to: 'ccp_room_banos_p1_hall', distanceMeters: 10, corridorLabel: 'Pasillo Central San Martín', accessible: true },
+    { id: 'ce_banos_p1_urg', from: 'ccp_n1_pasillo_urg_sur', to: 'ccp_room_banos_p1_urg', distanceMeters: 12, corridorLabel: 'Pasillo Rojo Trauma y Urgencias', accessible: true },
+    { id: 'ce_banos_p2', from: 'ccp_n2_pasillo_centro', to: 'ccp_room_banos_p2', distanceMeters: 11, corridorLabel: 'Pasillo Central Piso 2', accessible: true },
+    { id: 'ce_banos_p3', from: 'ccp_n3_pasillo_centro', to: 'ccp_room_banos_p3', distanceMeters: 11, corridorLabel: 'Pasillo Central Piso 3', accessible: true },
   ],
 };

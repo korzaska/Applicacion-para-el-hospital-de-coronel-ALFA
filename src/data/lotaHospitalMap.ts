@@ -2,6 +2,8 @@ import type { HospitalDataset } from '../types/hospital';
 
 export const LOTA_HOSPITAL: HospitalDataset = {
   id: 'lota',
+  dsscCode: 118106,
+  dsscPortalUrl: 'https://urgencias.dssc.cl/consulta/recinto/118106',
   name: 'Hospital de Lota (Dr. Juan Antonio Ríos)',
   shortName: 'Hospital de Lota',
   city: 'Lota',
@@ -18,6 +20,7 @@ export const LOTA_HOSPITAL: HospitalDataset = {
     { id: 'lot_room_rayos', label: 'Rayos X / Ecografía', urgent: false },
     { id: 'lot_room_laboratorio', label: 'Laboratorio (Piso 2)', urgent: false },
     { id: 'lot_room_farmacia', label: 'Farmacia', urgent: false },
+    { id: 'lot_room_banos_p1_hall', label: 'Baños Pacientes', urgent: false },
   ],
   floors: [
     {
@@ -226,6 +229,36 @@ export const LOTA_HOSPITAL: HospitalDataset = {
       width: 142,
       height: 68,
     },
+    {
+      id: 'lot_room_banos_p1_hall',
+      floor: 1,
+      x: 460,
+      y: 445,
+      kind: 'room',
+      name: 'Baños Pacientes — Hall Central',
+      shortCode: 'L1-WC',
+      category: 'banos',
+      corridorName: 'Pasillo Central Carlos Cousiño',
+      description: 'Servicios higiénicos para pacientes y acompañantes, mudador y baño universal accesible.',
+      schedule: '24 horas · Accesible',
+      width: 138,
+      height: 56,
+    },
+    {
+      id: 'lot_room_banos_p1_urg',
+      floor: 1,
+      x: 865,
+      y: 452,
+      kind: 'room',
+      name: 'Baños Pacientes — Urgencias',
+      shortCode: 'L1-WCU',
+      category: 'banos',
+      corridorName: 'Pasillo Rojo Urgencias Lota',
+      description: 'Baños públicos de sala de espera Urgencias con acceso universal.',
+      schedule: '24 horas · Accesible',
+      width: 132,
+      height: 54,
+    },
 
     // PISO 2
     { id: 'lot_n2_ascensor', floor: 2, x: 360, y: 340, kind: 'elevator', name: 'Ascensor Central — Piso 2', shortCode: 'L-ASC2', corridorName: 'Núcleo Ascensores Piso 2', width: 68, height: 46 },
@@ -326,6 +359,21 @@ export const LOTA_HOSPITAL: HospitalDataset = {
       width: 162,
       height: 70,
     },
+    {
+      id: 'lot_room_banos_p2',
+      floor: 2,
+      x: 460,
+      y: 455,
+      kind: 'room',
+      name: 'Baños Pacientes — Piso 2',
+      shortCode: 'L2-WC',
+      category: 'banos',
+      corridorName: 'Pasillo Central Piso 2',
+      description: 'Baños para pacientes de policlínicos, kinesiología y laboratorio.',
+      schedule: '07:30 – 19:00 h · Accesible',
+      width: 142,
+      height: 58,
+    },
 
     // PISO 3
     { id: 'lot_n3_ascensor', floor: 3, x: 360, y: 340, kind: 'elevator', name: 'Ascensor Central — Piso 3', shortCode: 'L-ASC3', corridorName: 'Núcleo Ascensores Piso 3', width: 68, height: 46 },
@@ -393,6 +441,21 @@ export const LOTA_HOSPITAL: HospitalDataset = {
       width: 166,
       height: 68,
     },
+    {
+      id: 'lot_room_banos_p3',
+      floor: 3,
+      x: 455,
+      y: 140,
+      kind: 'room',
+      name: 'Baños Pacientes y Visitas — Piso 3',
+      shortCode: 'L3-WC',
+      category: 'banos',
+      corridorName: 'Pasillo Central Piso 3',
+      description: 'Servicios higiénicos universales para visitas y pacientes del Piso 3.',
+      schedule: '24 horas · Accesible',
+      width: 144,
+      height: 58,
+    },
   ],
   edges: [
     // Piso 1
@@ -449,5 +512,10 @@ export const LOTA_HOSPITAL: HospitalDataset = {
     { id: 'le3_centro_este', from: 'lot_n3_pasillo_centro', to: 'lot_n3_pasillo_este', distanceMeters: 28, corridorLabel: 'Pasillo Hospitalización Adulto', accessible: true },
     { id: 'le3_este_adulto', from: 'lot_n3_pasillo_este', to: 'lot_room_hosp_adulto', distanceMeters: 14, corridorLabel: 'Pasillo Hospitalización Adulto', accessible: true },
     { id: 'le3_este_ucm', from: 'lot_n3_pasillo_este', to: 'lot_room_cuidados_medios', distanceMeters: 18, corridorLabel: 'Pasillo Hospitalización Adulto', accessible: true },
+    // Baños pacientes
+    { id: 'le_banos_p1_hall', from: 'lot_n1_pasillo_centro', to: 'lot_room_banos_p1_hall', distanceMeters: 10, corridorLabel: 'Pasillo Central Carlos Cousiño', accessible: true },
+    { id: 'le_banos_p1_urg', from: 'lot_n1_pasillo_urg_sur', to: 'lot_room_banos_p1_urg', distanceMeters: 12, corridorLabel: 'Pasillo Rojo Urgencias Lota', accessible: true },
+    { id: 'le_banos_p2', from: 'lot_n2_pasillo_centro', to: 'lot_room_banos_p2', distanceMeters: 11, corridorLabel: 'Pasillo Central Piso 2', accessible: true },
+    { id: 'le_banos_p3', from: 'lot_n3_pasillo_centro', to: 'lot_room_banos_p3', distanceMeters: 11, corridorLabel: 'Pasillo Central Piso 3', accessible: true },
   ],
 };

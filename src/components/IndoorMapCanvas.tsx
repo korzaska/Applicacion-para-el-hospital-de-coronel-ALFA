@@ -370,6 +370,7 @@ export function IndoorMapCanvas({
               const isDest = node.id === destinationId;
               const isSelected = selectedNode?.id === node.id;
               const isUrg = node.category === 'urgencia';
+              const isRestroom = node.category === 'banos';
               const isConnector = node.kind === 'elevator' || node.kind === 'stairs';
 
               let fill = '#ffffff';
@@ -380,6 +381,10 @@ export function IndoorMapCanvas({
                 fill = '#fff1f2';
                 stroke = '#f87171';
                 titleColor = '#991b1b';
+              } else if (isRestroom) {
+                fill = '#f0fdfa';
+                stroke = '#2dd4bf';
+                titleColor = '#115e59';
               } else if (node.kind === 'entrance') {
                 fill = '#ecfdf5';
                 stroke = '#34d399';
@@ -544,6 +549,10 @@ export function IndoorMapCanvas({
             <span className="inline-flex items-center gap-1.5">
               <Cross className="w-3.5 h-3.5 text-red-600" />
               Salas de Urgencia
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-sm bg-teal-50 border border-teal-400 inline-block" aria-hidden="true" />
+              Baños Pacientes
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Accessibility className="w-3.5 h-3.5 text-sky-600" />
