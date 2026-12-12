@@ -1,5 +1,7 @@
 import type { Timestamp } from 'firebase/firestore';
 
+export type HospitalId = 'coronel' | 'concepcion' | 'lota';
+
 export type FloorNumber = 1 | 2 | 3;
 
 export type RoomCategory =
@@ -44,6 +46,41 @@ export interface HospitalEdge {
   accessible: boolean; // false for stairs
   isFloorTransition?: boolean;
   transitionType?: 'elevator' | 'stairs';
+}
+
+export interface FloorMeta {
+  floor: FloorNumber;
+  label: string;
+  subtitle: string;
+  wings: string[];
+}
+
+export interface ArchitecturalZone {
+  floor: FloorNumber;
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  tone: 'neutral' | 'emergency' | 'clinical' | 'corridor';
+}
+
+export interface HospitalDataset {
+  id: HospitalId;
+  name: string;
+  shortName: string;
+  city: string;
+  address: string;
+  emergencyPhone: string;
+  complexity: string;
+  compassLabel: string;
+  defaultOriginId: string;
+  defaultEmergencyRoomId: string;
+  quickShortcuts: Array<{ id: string; label: string; urgent: boolean }>;
+  floors: FloorMeta[];
+  zones: ArchitecturalZone[];
+  nodes: HospitalNode[];
+  edges: HospitalEdge[];
 }
 
 export interface RouteStep {

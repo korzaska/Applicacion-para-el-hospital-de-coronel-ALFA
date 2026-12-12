@@ -1,14 +1,21 @@
-import { HOSPITAL_EDGES, HOSPITAL_NODES } from '../data/coronelHospitalMap';
-import type { ComputedRoute, FloorNumber, HospitalEdge, HospitalNode, RouteStep } from '../types/hospital';
+import type {
+  ComputedRoute,
+  FloorNumber,
+  HospitalDataset,
+  HospitalEdge,
+  HospitalNode,
+  RouteStep,
+} from '../types/hospital';
 
-const nodeMap = new Map<string, HospitalNode>(HOSPITAL_NODES.map((n) => [n.id, n]));
-
-function buildAdjacency(accessibleOnly: boolean): Map<string, Array<{ to: string; edge: HospitalEdge }>> {
+function buildAdjacency(
+  hospital: HospitalDataset,
+  accessibleOnly: boolean
+): Map<string, Array<{ to: string; edge: HospitalEdge }>> {
   const adj = new Map<string, Array<{ to: string; edge: HospitalEdge }>>();
-  for (const node of HOSPITAL_NODES) {
+  for (const node of hospital.nodes) {
     adj.set(node.id, []);
   }
-  for (const edge of HOSPITAL_EDGES) {
+  for (const edge of hospital.edges) {
     if (accessibleOnly && !edge.accessible) continue;
     adj.get(edge.from)?.push({ to: edge.to, edge });
     adj.get(edge.to)?.push({ to: edge.from, edge });
@@ -30,15 +37,20 @@ function getTurnDirection(prev: HospitalNode, curr: HospitalNode, next: Hospital
   const cross = v1x * v2y - v1y * v2x;
 
   if (dot > 0.82) return 'straight';
-  // In SVG coordinates (y goes down), positive cross product means turning right relative to travel vector
   return cross > 0 ? 'right' : 'left';
 }
 
+export function getNodeById(hospital: HospitalDataset, id: string): HospitalNode | undefined {
+  return hospital.nodes.find((n) => n.id === id);
+}
+
 export function computeHospitalRoute(
+  hospital: HospitalDataset,
   originId: string,
   destinationId: string,
   accessibleOnly: boolean
 ): ComputedRoute | null {
+  const nodeMap = new Map<string, HospitalNode>(hospital.nodes.map((n) => [n.id, n]));
   const origin = nodeMap.get(originId);
   const destination = nodeMap.get(destinationId);
   if (!origin || !destination) return null;
@@ -69,13 +81,13 @@ export function computeHospitalRoute(
     };
   }
 
-  const adj = buildAdjacency(accessibleOnly);
+  const adj = buildAdjacency(hospital, accessibleOnly);
   const dist = new Map<string, number>();
   const prevNode = new Map<string, string | null>();
   const prevEdge = new Map<string, HospitalEdge | null>();
-  const unvisited = new Set<string>(HOSPITAL_NODES.map((n) => n.id));
+  const unvisited = new Set<string>(hospital.nodes.map((n) => n.id));
 
-  for (const n of HOSPITAL_NODES) {
+  for (const n of hospital.nodes) {
     dist.set(n.id, Infinity);
     prevNode.set(n.id, null);
     prevEdge.set(n.id, null);
@@ -100,7 +112,6 @@ export function computeHospitalRoute(
     const neighbors = adj.get(current) ?? [];
     for (const { to, edge } of neighbors) {
       if (!unvisited.has(to)) continue;
-      // Slightly prefer elevator in accessible mode or penalize unnecessary floor switches
       const alt = bestDist + edge.distanceMeters;
       if (alt < (dist.get(to) ?? Infinity)) {
         dist.set(to, alt);
@@ -131,7 +142,6 @@ export function computeHospitalRoute(
     if (n) floorsSet.add(n.floor);
   });
 
-  // Step 0: Start
   const firstEdge = edgesUsed[0];
   steps.push({
     index: 0,
@@ -147,7 +157,6 @@ export function computeHospitalRoute(
     y: origin.y,
   });
 
-  // Intermediate nodes
   for (let i = 1; i < pathIds.length - 1; i++) {
     const prev = nodeMap.get(pathIds[i - 1])!;
     const curr = nodeMap.get(pathIds[i])!;
@@ -233,7 +242,6 @@ export function computeHospitalRoute(
     });
   }
 
-  // Final arrival step
   steps.push({
     index: steps.length,
     nodeId: destination.id,
@@ -262,8 +270,4 @@ export function computeHospitalRoute(
     steps,
     floorsTraversed: Array.from(floorsSet).sort(),
   };
-}
-
-export function getNodeById(id: string): HospitalNode | undefined {
-  return nodeMap.get(id);
 }

@@ -16,10 +16,11 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { DESTINATIONS } from '../data/coronelHospitalMap';
-import type { ComputedRoute, MedicalProfile, RouteStep } from '../types/hospital';
+import { getDestinationsForHospital } from '../data/hospitalsIndex';
+import type { ComputedRoute, HospitalDataset, MedicalProfile, RouteStep } from '../types/hospital';
 
 interface StepByStepPanelProps {
+  hospital: HospitalDataset;
   originId: string;
   destinationId: string;
   accessible: boolean;
@@ -56,6 +57,7 @@ function StepDirectionIcon({ action }: { action: RouteStep['action'] }) {
 }
 
 export function StepByStepPanel({
+  hospital,
   originId,
   destinationId,
   accessible,
@@ -116,12 +118,13 @@ export function StepByStepPanel({
     }
   };
 
+  const destinations = getDestinationsForHospital(hospital);
   const groupedDestinations = {
-    urgencia: DESTINATIONS.filter((d) => d.category === 'urgencia'),
-    diagnostico: DESTINATIONS.filter((d) => d.category === 'diagnostico'),
-    especialidades: DESTINATIONS.filter((d) => d.category === 'especialidades'),
-    hospitalizacion: DESTINATIONS.filter((d) => d.category === 'hospitalizacion'),
-    servicios: DESTINATIONS.filter((d) => d.category === 'servicios' || d.kind === 'entrance'),
+    urgencia: destinations.filter((d) => d.category === 'urgencia'),
+    diagnostico: destinations.filter((d) => d.category === 'diagnostico'),
+    especialidades: destinations.filter((d) => d.category === 'especialidades'),
+    hospitalizacion: destinations.filter((d) => d.category === 'hospitalizacion'),
+    servicios: destinations.filter((d) => d.category === 'servicios' || d.kind === 'entrance'),
   };
 
   return (
@@ -148,7 +151,7 @@ export function StepByStepPanel({
               onChange={(e) => onChangeOrigin(e.target.value)}
               className="w-full min-h-[42px] px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
             >
-              {DESTINATIONS.map((n) => (
+              {destinations.map((n) => (
                 <option key={n.id} value={n.id}>
                   Piso {n.floor} · {n.name}
                 </option>

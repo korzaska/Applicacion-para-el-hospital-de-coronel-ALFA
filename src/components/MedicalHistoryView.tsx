@@ -12,7 +12,12 @@ import {
   Trash2,
   UserCheck,
 } from 'lucide-react';
-import { DESTINATIONS } from '../data/coronelHospitalMap';
+import {
+  HOSPITAL_LIST,
+  HOSPITALS,
+  findHospitalByNodeId,
+  getDestinationsForHospital,
+} from '../data/hospitalsIndex';
 import { useAuth } from '../context/AuthContext';
 import {
   createMedicalVisit,
@@ -26,6 +31,7 @@ import {
 import type {
   BloodType,
   FloorNumber,
+  HospitalId,
   InsuranceType,
   MedicalProfile,
   MedicalVisit,
@@ -36,6 +42,7 @@ import type {
 } from '../types/hospital';
 
 interface MedicalHistoryViewProps {
+  activeHospitalId?: HospitalId | null;
   profile: MedicalProfile | null;
   visits: MedicalVisit[];
   savedRoutes: SavedRoute[];
@@ -76,6 +83,7 @@ function parseCommaList(raw: string): string[] {
 }
 
 export function MedicalHistoryView({
+  activeHospitalId,
   profile,
   visits,
   savedRoutes,
@@ -102,7 +110,11 @@ export function MedicalHistoryView({
   // Visit creation form state
   const [showVisitForm, setShowVisitForm] = useState(false);
   const [visitTitle, setVisitTitle] = useState('');
-  const [visitDeptId, setVisitDeptId] = useState('room_cardiologia');
+  const [visitHospitalId, setVisitHospitalId] = useState<HospitalId>(activeHospitalId ?? 'coronel');
+  const [visitDeptId, setVisitDeptId] = useState(() => {
+    const h = HOSPITALS[activeHospitalId ?? 'coronel'];
+    return h.defaultEmergencyRoomId;
+  });
   const [visitDoctor, setVisitDoctor] = useState('');
   const [visitDate, setVisitDate] = useState('2026-12-15 09:00');
   const [visitPriority, setVisitPriority] = useState<VisitPriority>('rutina');
@@ -110,6 +122,10 @@ export function MedicalHistoryView({
   const [savingVisit, setSavingVisit] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [visitFilter, setVisitFilter] = useState<'all' | 'pendiente' | 'completada'>('all');
+
+  const visitHospitalRooms = getDestinationsForHospital(HOSPITALS[visitHospitalId]).filter(
+    (d) => d.kind === 'room'
+  );
 
   useEffect(() => {
     if (profile) {
@@ -167,7 +183,7 @@ export function MedicalHistoryView({
   const handleCreateVisit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    const dept = DESTINATIONS.find((d) => d.id === visitDeptId);
+    const dept = visitHospitalRooms.find((d) => d.id === visitDeptId);
     if (!dept) return;
 
     setSavingVisit(true);
@@ -223,10 +239,10 @@ export function MedicalHistoryView({
             <HeartPulse className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-bold text-slate-900 text-balance">
-            Sincroniza tu historial médico con el mapa del Hospital de Coronel
+            Sincroniza tu historial médico con los mapas hospitalarios del Biobío
           </h1>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            Conecta tu cuenta de Google para guardar de forma privada tu ficha clínica resumida (alergias, grupo sanguíneo, medicamentos, previsión y movilidad accesible) junto con tus horas médicas y atenciones de urgencia.
+            Conecta tu cuenta de Google para guardar de forma privada tu ficha clínica resumida (alergias, grupo sanguíneo, medicamentos, previsión y movilidad accesible) junto con tus horas médicas en Coronel, Concepción y Lota.
           </p>
         </div>
 
@@ -483,10 +499,10 @@ export function MedicalHistoryView({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-semibold text-slate-900">
-                  Horas Médicas y Atenciones en Coronel
+                  Horas Médicas y Atenciones en Red Biobío
                 </h2>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Registra tus citas o urgencias y obtén la ruta directa a la sala correspondiente.
+                  Registra tus citas o urgencias en Coronel, Concepción o Lota y obtén la ruta directa a la sala correspondiente.
                 </p>
               </div>
               <button
@@ -519,13 +535,35 @@ export function MedicalHistoryView({
                   </label>
 
                   <label className="block">
-                    <span className="block text-xs font-medium text-slate-700 mb-1">Sala de destino en Hospital</span>
+                    <span className="block text-xs font-medium text-slate-700 mb-1">Hospital</span>
+                    <select
+                      value={visitHospitalId}
+                      onChange={(e) => {
+                        const nextH = e.target.value as HospitalId;
+                        setVisitHospitalId(nextH);
+                        const rooms = getDestinationsForHospital(HOSPITALS[nextH]).filter(
+                          (d) => d.kind === 'room'
+                        );
+                        if (rooms[0]) setVisitDeptId(rooms[0].id);
+                      }}
+                      className="w-full min-h-[40px] px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    >
+                      {HOSPITAL_LIST.map((h) => (
+                        <option key={h.id} value={h.id}>
+                          {h.shortName}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block">
+                    <span className="block text-xs font-medium text-slate-700 mb-1">Sala de destino</span>
                     <select
                       value={visitDeptId}
                       onChange={(e) => setVisitDeptId(e.target.value)}
                       className="w-full min-h-[40px] px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
                     >
-                      {DESTINATIONS.filter((d) => d.kind === 'room').map((d) => (
+                      {visitHospitalRooms.map((d) => (
                         <option key={d.id} value={d.id}>
                           Piso {d.floor} · {d.name}
                         </option>
@@ -656,6 +694,7 @@ export function MedicalHistoryView({
               <div className="divide-y divide-slate-100">
                 {filteredVisits.map((visit) => {
                   const isTerminal = visit.status === 'completada' || visit.status === 'cancelada';
+                  const visitHosp = findHospitalByNodeId(visit.departmentNodeId);
                   return (
                     <div key={visit.id} className="py-4 first:pt-1 last:pb-1 space-y-2.5">
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
@@ -664,6 +703,12 @@ export function MedicalHistoryView({
                             <span className="font-mono-tabular font-medium text-slate-800">
                               {visit.scheduledDate}
                             </span>
+                            {visitHosp && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-medium text-slate-700">{visitHosp.city}</span>
+                              </>
+                            )}
                             <span aria-hidden="true">·</span>
                             <span>Piso {visit.floor}</span>
                             <span aria-hidden="true">·</span>
@@ -732,18 +777,26 @@ export function MedicalHistoryView({
 
           {/* Saved Frequent Routes */}
           <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-3">
-            <h2 className="text-base font-semibold text-slate-900">Rutas Guardadas en Hospital de Coronel</h2>
+            <h2 className="text-base font-semibold text-slate-900">Rutas Guardadas</h2>
             {savedRoutes.length === 0 ? (
               <p className="text-xs text-slate-500">
                 Cuando calcules una ruta en el mapa interior, presiona &ldquo;Guardar&rdquo; para acceder rápido al llegar al hospital.
               </p>
             ) : (
               <div className="divide-y divide-slate-100">
-                {savedRoutes.map((rt) => (
+                {savedRoutes.map((rt) => {
+                  const routeHosp = findHospitalByNodeId(rt.destinationNodeId);
+                  return (
                   <div key={rt.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-slate-900 truncate">{rt.destinationName}</p>
                       <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
+                        {routeHosp && (
+                          <>
+                            <span className="font-medium text-slate-700">{routeHosp.shortName}</span>
+                            <span aria-hidden="true">·</span>
+                          </>
+                        )}
                         {rt.accessible && (
                           <span className="inline-flex items-center gap-1 text-sky-700">
                             <Accessibility className="w-3.5 h-3.5" />
@@ -773,7 +826,8 @@ export function MedicalHistoryView({
                       </button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

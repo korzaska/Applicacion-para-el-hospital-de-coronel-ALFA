@@ -10,15 +10,10 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import {
-  ARCHITECTURAL_ZONES,
-  FLOOR_METADATA,
-  HOSPITAL_EDGES,
-  HOSPITAL_NODES,
-} from '../data/coronelHospitalMap';
-import type { ComputedRoute, FloorNumber, HospitalNode } from '../types/hospital';
+import type { ComputedRoute, FloorNumber, HospitalDataset, HospitalNode } from '../types/hospital';
 
 interface IndoorMapCanvasProps {
+  hospital: HospitalDataset;
   activeFloor: FloorNumber;
   onChangeFloor: (floor: FloorNumber) => void;
   originId: string;
@@ -32,6 +27,7 @@ interface IndoorMapCanvasProps {
 }
 
 export function IndoorMapCanvas({
+  hospital,
   activeFloor,
   onChangeFloor,
   originId,
@@ -49,21 +45,21 @@ export function IndoorMapCanvas({
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
 
   const floorZones = useMemo(
-    () => ARCHITECTURAL_ZONES.filter((z) => z.floor === activeFloor),
-    [activeFloor]
+    () => hospital.zones.filter((z) => z.floor === activeFloor),
+    [hospital, activeFloor]
   );
 
   const floorNodes = useMemo(
-    () => HOSPITAL_NODES.filter((n) => n.floor === activeFloor),
-    [activeFloor]
+    () => hospital.nodes.filter((n) => n.floor === activeFloor),
+    [hospital, activeFloor]
   );
 
   const floorEdges = useMemo(() => {
     const idsOnFloor = new Set(floorNodes.map((n) => n.id));
-    return HOSPITAL_EDGES.filter((e) => idsOnFloor.has(e.from) && idsOnFloor.has(e.to));
-  }, [floorNodes]);
+    return hospital.edges.filter((e) => idsOnFloor.has(e.from) && idsOnFloor.has(e.to));
+  }, [hospital, floorNodes]);
 
-  const nodeById = useMemo(() => new Map(HOSPITAL_NODES.map((n) => [n.id, n])), []);
+  const nodeById = useMemo(() => new Map(hospital.nodes.map((n) => [n.id, n])), [hospital]);
 
   // Build polyline segments for the active route on the currently viewed floor
   const routeSegmentsOnFloor = useMemo(() => {
@@ -91,7 +87,7 @@ export function IndoorMapCanvas({
 
   const currentStep = route?.steps[activeStepIndex];
   const isEmergencyDest = route?.destination.category === 'urgencia';
-  const floorInfo = FLOOR_METADATA.find((f) => f.floor === activeFloor);
+  const floorInfo = hospital.floors.find((f) => f.floor === activeFloor);
 
   const handleZoomIn = () => setZoom((z) => Math.min(2.1, Number((z + 0.2).toFixed(2))));
   const handleZoomOut = () => setZoom((z) => Math.max(0.8, Number((z - 0.2).toFixed(2))));
@@ -121,7 +117,7 @@ export function IndoorMapCanvas({
       {/* Floor Selector & Metadata Header */}
       <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white">
         <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl" role="tablist" aria-label="Pisos del hospital">
-          {FLOOR_METADATA.map((f) => {
+          {hospital.floors.map((f) => {
             const isActive = f.floor === activeFloor;
             const hasRouteOnFloor = route?.floorsTraversed.includes(f.floor);
             return (
@@ -211,7 +207,7 @@ export function IndoorMapCanvas({
         {/* Compass North Indicator */}
         <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1.5 bg-white/95 border border-slate-200 rounded-lg text-[11px] font-medium text-slate-600 pointer-events-none">
           <Compass className="w-3.5 h-3.5 text-slate-500" />
-          <span>Norte · Av. Manuel Montt (Sur)</span>
+          <span>{hospital.compassLabel}</span>
         </div>
 
         <svg

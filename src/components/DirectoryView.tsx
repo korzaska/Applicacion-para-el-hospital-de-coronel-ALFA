@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Navigation, Search, Siren } from 'lucide-react';
-import { DESTINATIONS } from '../data/coronelHospitalMap';
-import type { FloorNumber, HospitalNode, RoomCategory } from '../types/hospital';
+import { getDestinationsForHospital } from '../data/hospitalsIndex';
+import type { FloorNumber, HospitalDataset, HospitalNode, RoomCategory } from '../types/hospital';
 
 interface DirectoryViewProps {
+  hospital: HospitalDataset;
   onNavigateToRoom: (roomId: string) => void;
 }
 
@@ -17,14 +18,16 @@ const CATEGORY_LABELS: Record<'all' | RoomCategory, string> = {
   acceso: 'Accesos',
 };
 
-export function DirectoryView({ onNavigateToRoom }: DirectoryViewProps) {
+export function DirectoryView({ hospital, onNavigateToRoom }: DirectoryViewProps) {
   const [search, setSearch] = useState('');
   const [floorFilter, setFloorFilter] = useState<'all' | FloorNumber>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | RoomCategory>('all');
 
+  const destinations = useMemo(() => getDestinationsForHospital(hospital), [hospital]);
+
   const filteredRooms = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return DESTINATIONS.filter((room) => {
+    return destinations.filter((room) => {
       if (floorFilter !== 'all' && room.floor !== floorFilter) return false;
       if (categoryFilter !== 'all' && room.category !== categoryFilter) return false;
       if (!q) return true;
@@ -35,7 +38,7 @@ export function DirectoryView({ onNavigateToRoom }: DirectoryViewProps) {
         (room.description ?? '').toLowerCase().includes(q)
       );
     });
-  }, [search, floorFilter, categoryFilter]);
+  }, [destinations, search, floorFilter, categoryFilter]);
 
   const handleRoomClick = (room: HospitalNode) => {
     onNavigateToRoom(room.id);
@@ -47,7 +50,7 @@ export function DirectoryView({ onNavigateToRoom }: DirectoryViewProps) {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 text-balance">
-              Salas, Pasillos y Unidades — Hospital San José de Coronel
+              Salas, Pasillos y Unidades — {hospital.shortName}
             </h1>
             <p className="text-sm text-slate-600 mt-1">
               Encuentra cualquier box de urgencia, policlínico o unidad de hospitalización y obtén indicaciones paso a paso desde tu ubicación.
@@ -59,13 +62,12 @@ export function DirectoryView({ onNavigateToRoom }: DirectoryViewProps) {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar sala, pasillo o código (ej. P1-TRG)..."
+              placeholder="Buscar sala, pasillo o código..."
               className="w-full min-h-[44px] pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
             />
           </div>
         </div>
 
-        {/* Filter Controls */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
           <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl">
             {(['all', 1, 2, 3] as const).map((f) => (
@@ -105,7 +107,6 @@ export function DirectoryView({ onNavigateToRoom }: DirectoryViewProps) {
         </div>
       </div>
 
-      {/* Room Directory Grid */}
       {filteredRooms.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
           <p className="text-base font-semibold text-slate-900">No encontramos salas con ese filtro</p>
@@ -132,7 +133,6 @@ export function DirectoryView({ onNavigateToRoom }: DirectoryViewProps) {
                 className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-slate-300 transition-colors"
               >
                 <div className="space-y-2">
-                  {/* Unboxed metadata with typographic separators */}
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                     <div className="flex items-center gap-2">
                       <span className="font-mono-tabular font-semibold text-slate-800">

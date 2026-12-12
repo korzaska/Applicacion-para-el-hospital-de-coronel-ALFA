@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
+  Building2,
   FileHeart,
   LayoutGrid,
   Map as MapIcon,
@@ -8,11 +10,12 @@ import {
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { HospitalSelectorScreen } from './components/HospitalSelectorScreen';
 import { IndoorMapCanvas } from './components/IndoorMapCanvas';
 import { StepByStepPanel } from './components/StepByStepPanel';
 import { DirectoryView } from './components/DirectoryView';
 import { MedicalHistoryView } from './components/MedicalHistoryView';
-import { HOSPITAL_INFO } from './data/coronelHospitalMap';
+import { HOSPITALS, HOSPITAL_LIST, findHospitalByNodeId } from './data/hospitalsIndex';
 import { computeHospitalRoute, getNodeById } from './utils/pathfinding';
 import {
   createSavedRoute,
@@ -22,6 +25,7 @@ import {
 } from './services/medicalSyncService';
 import type {
   FloorNumber,
+  HospitalId,
   HospitalNode,
   MedicalProfile,
   MedicalVisit,
@@ -33,15 +37,17 @@ type AppTab = 'mapa' | 'salas' | 'historial';
 function HospitalWayfinderShell() {
   const { user, authReady } = useAuth();
 
+  // Pre-entry hospital menu state (null = show pre-entry Hospital Selector menu)
+  const [selectedHospitalId, setSelectedHospitalId] = useState<HospitalId | null>(null);
+  const [preEntryHistoryOpen, setPreEntryHistoryOpen] = useState<boolean>(false);
+
   const [activeTab, setActiveTab] = useState<AppTab>('mapa');
   const [activeFloor, setActiveFloor] = useState<FloorNumber>(1);
   const [originId, setOriginId] = useState<string>('ent_principal');
   const [destinationId, setDestinationId] = useState<string>('room_triage');
   const [accessible, setAccessible] = useState<boolean>(true);
   const [activeStepIndex, setActiveStepIndex] = useState<number>(0);
-  const [selectedNode, setSelectedNode] = useState<HospitalNode | null>(
-    () => getNodeById('room_triage') ?? null
-  );
+  const [selectedNode, setSelectedNode] = useState<HospitalNode | null>(null);
 
   // Synced Firebase data
   const [profile, setProfile] = useState<MedicalProfile | null>(null);
@@ -103,19 +109,42 @@ function HospitalWayfinderShell() {
     };
   }, [authReady, uid]);
 
-  const route = useMemo(
-    () => computeHospitalRoute(originId, destinationId, accessible),
-    [originId, destinationId, accessible]
-  );
+  const activeHospital = selectedHospitalId ? HOSPITALS[selectedHospitalId] : null;
 
-  // Reset active step & align floor whenever origin/destination changes
-  const handleSelectRouteEndpoints = (nextOrigin: string, nextDest: string) => {
+  const route = useMemo(() => {
+    if (!activeHospital) return null;
+    return computeHospitalRoute(activeHospital, originId, destinationId, accessible);
+  }, [activeHospital, originId, destinationId, accessible]);
+
+  const enterHospital = (
+    hospitalId: HospitalId,
+    options?: { origin?: string; destination?: string; accessibleMode?: boolean }
+  ) => {
+    const hosp = HOSPITALS[hospitalId];
+    const nextOrigin = options?.origin ?? hosp.defaultOriginId;
+    const nextDest = options?.destination ?? hosp.defaultEmergencyRoomId;
+    setSelectedHospitalId(hospitalId);
+    setPreEntryHistoryOpen(false);
+    setActiveTab('mapa');
     setOriginId(nextOrigin);
     setDestinationId(nextDest);
     setActiveStepIndex(0);
-    const originNode = getNodeById(nextOrigin);
+    if (options?.accessibleMode !== undefined) {
+      setAccessible(options.accessibleMode);
+    }
+    const originNode = getNodeById(hosp, nextOrigin);
+    setActiveFloor(originNode?.floor ?? 1);
+    setSelectedNode(getNodeById(hosp, nextDest) ?? null);
+  };
+
+  const handleSelectRouteEndpoints = (nextOrigin: string, nextDest: string) => {
+    if (!activeHospital) return;
+    setOriginId(nextOrigin);
+    setDestinationId(nextDest);
+    setActiveStepIndex(0);
+    const originNode = getNodeById(activeHospital, nextOrigin);
     if (originNode) setActiveFloor(originNode.floor);
-    const destNode = getNodeById(nextDest);
+    const destNode = getNodeById(activeHospital, nextDest);
     if (destNode) setSelectedNode(destNode);
   };
 
@@ -128,19 +157,28 @@ function HospitalWayfinderShell() {
   };
 
   const handleQuickEmergency = () => {
+    if (!activeHospital) return;
     setActiveTab('mapa');
-    handleSelectRouteEndpoints(originId, 'room_triage');
+    handleSelectRouteEndpoints(originId, activeHospital.defaultEmergencyRoomId);
   };
 
   const handleNavigateToRoom = (roomId: string) => {
+    const targetHospital = findHospitalByNodeId(roomId);
+    if (targetHospital && targetHospital.id !== selectedHospitalId) {
+      enterHospital(targetHospital.id, { destination: roomId });
+      return;
+    }
+    if (!activeHospital && targetHospital) {
+      enterHospital(targetHospital.id, { destination: roomId });
+      return;
+    }
     setActiveTab('mapa');
     handleSelectRouteEndpoints(originId, roomId);
   };
 
   const handleLaunchSavedRoute = (orig: string, dest: string, acc: boolean) => {
-    setAccessible(acc);
-    setActiveTab('mapa');
-    handleSelectRouteEndpoints(orig, dest);
+    const targetHospital = findHospitalByNodeId(dest) ?? activeHospital ?? HOSPITAL_LIST[0];
+    enterHospital(targetHospital.id, { origin: orig, destination: dest, accessibleMode: acc });
   };
 
   const handleSaveCurrentRoute = async () => {
@@ -159,14 +197,73 @@ function HospitalWayfinderShell() {
     [visits]
   );
 
-  const quickShortcuts = [
-    { id: 'room_triage', label: 'Triage Urgencias', urgent: true },
-    { id: 'room_urg_adulto', label: 'Urgencia Adulto', urgent: true },
-    { id: 'room_urg_ped', label: 'Urgencia Pediátrica', urgent: true },
-    { id: 'room_rayos', label: 'Imagenología / Rayos X', urgent: false },
-    { id: 'room_laboratorio', label: 'Laboratorio (Piso 2)', urgent: false },
-    { id: 'room_farmacia', label: 'Farmacia', urgent: false },
-  ];
+  // Pre-entry Medical History View (before selecting a hospital)
+  if (!activeHospital && preEntryHistoryOpen) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-8">
+            <button
+              type="button"
+              onClick={() => setPreEntryHistoryOpen(false)}
+              className="text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 font-display"
+            >
+              RutaSalud Biobío
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreEntryHistoryOpen(false)}
+              className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-sky-600 rounded-xl hover:bg-sky-700 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Elegir Hospital</span>
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6">
+          <MedicalHistoryView
+            activeHospitalId={selectedHospitalId}
+            profile={profile}
+            visits={visits}
+            savedRoutes={savedRoutes}
+            loadingData={loadingData}
+            onNavigateToRoom={handleNavigateToRoom}
+            onLaunchSavedRoute={handleLaunchSavedRoute}
+          />
+        </main>
+
+        <footer className="mt-8 bg-slate-100 border-t border-slate-300">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-black">
+              Desarrollado por Ignacio Durán Alveal
+            </span>
+            <span className="text-xs font-medium text-black">
+              RutaSalud Biobío · Coronel · Concepción · Lota
+            </span>
+          </div>
+        </footer>
+      </div>
+    );
+  }
+
+  // Pre-entry Hospital Selection Menu
+  if (!activeHospital) {
+    return (
+      <HospitalSelectorScreen
+        profile={profile}
+        nextVisit={nextUpcomingVisit}
+        isSignedIn={Boolean(user)}
+        onSelectHospital={(hospId, startUrg) =>
+          enterHospital(hospId, {
+            destination: startUrg ? HOSPITALS[hospId].defaultEmergencyRoomId : undefined,
+          })
+        }
+        onOpenMedicalHistory={() => setPreEntryHistoryOpen(true)}
+        onNavigateToVisitRoom={handleNavigateToRoom}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col pb-20 md:pb-8">
@@ -176,10 +273,10 @@ function HospitalWayfinderShell() {
           {/* Zone 1: Single text element wordmark */}
           <button
             type="button"
-            onClick={() => setActiveTab('mapa')}
+            onClick={() => setSelectedHospitalId(null)}
             className="text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 font-display text-left"
           >
-            RutaSalud Coronel
+            RutaSalud Biobío
           </button>
 
           {/* Zone 2: Clean single-line nav links */}
@@ -217,6 +314,13 @@ function HospitalWayfinderShell() {
             >
               Historial Médico
             </button>
+            <button
+              type="button"
+              onClick={() => setSelectedHospitalId(null)}
+              className="whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition-colors"
+            >
+              Hospitales
+            </button>
           </nav>
 
           {/* Zone 3: 1 primary CTA */}
@@ -241,16 +345,42 @@ function HospitalWayfinderShell() {
           </div>
         )}
 
+        {/* Active Hospital Switcher Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-4 py-2.5">
+          <div className="flex items-center gap-2 text-xs text-slate-600">
+            <Building2 className="w-4 h-4 text-sky-700 shrink-0" />
+            <span className="font-semibold text-slate-900">{activeHospital.shortName}</span>
+            <span aria-hidden="true">·</span>
+            <span className="hidden sm:inline">{activeHospital.city}</span>
+          </div>
+          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            {HOSPITAL_LIST.map((h) => (
+              <button
+                key={h.id}
+                type="button"
+                onClick={() => enterHospital(h.id)}
+                className={`min-h-[32px] px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                  h.id === activeHospital.id
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {h.city}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {activeTab === 'mapa' && (
           <>
             {/* Hospital Context & Synced Upcoming Appointment Strip */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-1">
               <div>
                 <h1 className="text-xl sm:text-2xl font-bold text-slate-900 text-balance">
-                  {HOSPITAL_INFO.name}
+                  {activeHospital.name}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                  {HOSPITAL_INFO.address} · Emergencias SAMU {HOSPITAL_INFO.emergencyPhone}
+                  {activeHospital.address} · Emergencias SAMU {activeHospital.emergencyPhone}
                 </p>
               </div>
 
@@ -288,7 +418,7 @@ function HospitalWayfinderShell() {
 
             {/* Quick-Tap Destination Shortcuts */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {quickShortcuts.map((sc) => {
+              {activeHospital.quickShortcuts.map((sc) => {
                 const isSelected = destinationId === sc.id;
                 return (
                   <button
@@ -315,6 +445,7 @@ function HospitalWayfinderShell() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-8">
                 <IndoorMapCanvas
+                  hospital={activeHospital}
                   activeFloor={activeFloor}
                   onChangeFloor={setActiveFloor}
                   originId={originId}
@@ -330,6 +461,7 @@ function HospitalWayfinderShell() {
 
               <div className="lg:col-span-4">
                 <StepByStepPanel
+                  hospital={activeHospital}
                   originId={originId}
                   destinationId={destinationId}
                   accessible={accessible}
@@ -352,10 +484,13 @@ function HospitalWayfinderShell() {
           </>
         )}
 
-        {activeTab === 'salas' && <DirectoryView onNavigateToRoom={handleNavigateToRoom} />}
+        {activeTab === 'salas' && (
+          <DirectoryView hospital={activeHospital} onNavigateToRoom={handleNavigateToRoom} />
+        )}
 
         {activeTab === 'historial' && (
           <MedicalHistoryView
+            activeHospitalId={selectedHospitalId}
             profile={profile}
             visits={visits}
             savedRoutes={savedRoutes}
@@ -373,7 +508,7 @@ function HospitalWayfinderShell() {
             Desarrollado por Ignacio Durán Alveal
           </span>
           <span className="text-xs font-medium text-black">
-            RutaSalud Coronel · Hospital San José de Coronel
+            RutaSalud Biobío · {activeHospital.shortName}
           </span>
         </div>
       </footer>
@@ -383,7 +518,15 @@ function HospitalWayfinderShell() {
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200"
         aria-label="Menú inferior"
       >
-        <div className="grid grid-cols-3 h-14">
+        <div className="grid grid-cols-4 h-14">
+          <button
+            type="button"
+            onClick={() => setSelectedHospitalId(null)}
+            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-600"
+          >
+            <Building2 className="w-5 h-5" />
+            <span>Hospitales</span>
+          </button>
           <button
             type="button"
             onClick={() => setActiveTab('mapa')}
@@ -412,7 +555,7 @@ function HospitalWayfinderShell() {
             }`}
           >
             <FileHeart className="w-5 h-5" />
-            <span>Mi Historial</span>
+            <span>Historial</span>
           </button>
         </div>
       </nav>
